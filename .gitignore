@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 database/deals.db
 .streamlit/secrets.toml
+.env
+*.log
+.DS_Store

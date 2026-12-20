@@ -3,6 +3,7 @@ from datetime import datetime
 
 import streamlit as st
 
+import meet_travel
 from core.collector import collect_all
 from core.scheduler import start_scheduler
 from database.db import (
@@ -65,6 +66,10 @@ def _ensure_background_updates():
 
 
 _ensure_background_updates()
+
+if st.session_state.get("view") == "meet_travel" and st.session_state.get("selected_deal"):
+    meet_travel.render(st.session_state["selected_deal"])
+    st.stop()
 
 st.title("✈️ Travel Deals")
 st.caption("Агрегатор туристических скидок — одна лента вместо десяти сайтов")
@@ -147,8 +152,9 @@ else:
         route = " → ".join(route_parts)
         countries = " / ".join(c for c in (deal["origin_country"], deal["country"]) if c)
         published = deal["published_at"] or ""
+        travel_dates = deal.get("travel_dates") or ""
 
-        meta_bits = [b for b in (route or countries, published) if b]
+        meta_bits = [b for b in (route or countries, travel_dates, published) if b]
         meta = " · ".join(html.escape(b) for b in meta_bits)
 
         details_html = f'<div class="deal-meta">{html.escape(deal["details"])}</div>' if deal.get("details") else ""
@@ -173,4 +179,10 @@ else:
             """,
             unsafe_allow_html=True,
         )
-        st.link_button("Открыть предложение →", deal["url"])
+        btn_col1, btn_col2 = st.columns([1, 1.3])
+        btn_col1.link_button("Открыть предложение →", deal["url"])
+        if btn_col2.button("🤝 Путешествовать вместе", key=f"meet_{deal['id']}"):
+            st.session_state.view = "meet_travel"
+            st.session_state.selected_deal = deal
+            st.session_state.participants = []
+            st.rerun()

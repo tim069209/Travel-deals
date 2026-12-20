@@ -8,7 +8,7 @@ DB_PATH = Path(__file__).parent / "deals.db"
 # a sane order when sorting/filtering by price. Displayed prices are never
 # changed — this never invents or alters a shown price, just orders cards
 # sensibly instead of comparing raw USD/EUR/GBP numbers as if they were equal.
-APPROX_TO_EUR = {"EUR": 1.0, "USD": 0.92, "GBP": 1.17}
+APPROX_TO_EUR = {"EUR": 1.0, "USD": 0.92, "GBP": 1.17, "RUB": 0.0095, "TJS": 0.085}
 
 SORT_LABELS = ["Сначала дешёвые", "Сначала дорогие", "Сначала новые"]
 
@@ -50,6 +50,7 @@ def init_db():
     _ensure_column(conn, "deals", "destination_city")
     _ensure_column(conn, "deals", "details")
     _ensure_column(conn, "deals", "alt_sources")
+    _ensure_column(conn, "deals", "travel_dates")
 
     conn.execute(
         """
@@ -118,12 +119,12 @@ def upsert_deal(deal: dict) -> bool:
         INSERT INTO deals (
             title, price, currency, destination, destination_city, country,
             origin, origin_country, category, source, url, published_at,
-            details, checked_at, alt_sources
+            details, travel_dates, checked_at, alt_sources
         )
         VALUES (
             :title, :price, :currency, :destination, :destination_city, :country,
             :origin, :origin_country, :category, :source, :url, :published_at,
-            :details, :checked_at, '[]'
+            :details, :travel_dates, :checked_at, '[]'
         )
         """,
         deal,

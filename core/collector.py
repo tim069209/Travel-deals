@@ -2,7 +2,9 @@ from datetime import datetime, timezone
 
 from database.db import init_db, set_source_status, upsert_deal
 from scrapers import (
+    aviasales_tj,
     fly4free,
+    samokatus,
     secretflying,
     theflightdeal,
     travel_dealz,
@@ -19,6 +21,8 @@ SCRAPERS = {
     "SecretFlying": secretflying,
     "Fly4free": fly4free,
     "TheFlightDeal": theflightdeal,
+    "Samokatus": samokatus,
+    "Aviasales.tj": aviasales_tj,
 }
 
 

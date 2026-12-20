@@ -55,16 +55,24 @@ def extract_route(title: str):
     return "", ""
 
 
+#  /  are the non-breaking spaces Russian-locale sites use as a
+# thousands separator (e.g. "6\xa0060 ₽") — plain ASCII space is deliberately
+# excluded so the number can't accidentally swallow surrounding words.
+_NUM = r"\d[\d.,  ]*"
+
 PRICE_PATTERNS = [
-    (re.compile(r"€\s?(\d[\d.,]*)"), "EUR"),
-    (re.compile(r"(\d[\d.,]*)\s?€"), "EUR"),
-    (re.compile(r"\$\s?(\d[\d.,]*)"), "USD"),
-    (re.compile(r"£\s?(\d[\d.,]*)"), "GBP"),
+    (re.compile(r"€\s?(" + _NUM + r")"), "EUR"),
+    (re.compile(r"(" + _NUM + r")\s?€"), "EUR"),
+    (re.compile(r"\$\s?(" + _NUM + r")"), "USD"),
+    (re.compile(r"£\s?(" + _NUM + r")"), "GBP"),
+    (re.compile(r"₽\s?(" + _NUM + r")"), "RUB"),
+    (re.compile(r"(" + _NUM + r")\s?₽"), "RUB"),
+    (re.compile(r"(" + _NUM + r")\s?TJS", re.IGNORECASE), "TJS"),
 ]
 
 
 def _parse_number(raw: str):
-    raw = raw.strip()
+    raw = raw.strip().replace(" ", "").replace(" ", "")
     if "," in raw and "." in raw:
         # e.g. "1.234,56" -> dot is thousands separator, comma is decimal
         raw = raw.replace(".", "").replace(",", ".")
@@ -153,6 +161,9 @@ def make_deal(
     published_at="",
     details="",
     fallback_text="",
+    travel_dates="",
+    origin_country=None,
+    destination_country=None,
 ):
     """Assemble a deal dict with consistent derived fields (route split into
     city/country, category auto-detection). Shared by every scraper so the
@@ -161,10 +172,18 @@ def make_deal(
     fallback_text: when no explicit route was found, many titles still name a
     real country directly (e.g. "Urlaub auf Kreta") without "nach"/"to" — if
     that text contains a recognized country name, use it for the destination
-    country. Never invents a city, only recognizes a country already named."""
-    destination_city, destination_country = split_city_country(destination)
-    if not destination_country and fallback_text and not _ORIGIN_MARKER.search(fallback_text):
-        destination_country = guess_country(fallback_text)
+    country. Never invents a city, only recognizes a country already named.
+
+    origin_country / destination_country: pass these when a scraper already
+    knows the country for certain (e.g. from a flag icon's ISO code) instead
+    of leaving it to the text-based keyword guess."""
+    destination_city, guessed_destination_country = split_city_country(destination)
+    if destination_country is None:
+        destination_country = guessed_destination_country
+        if not destination_country and fallback_text and not _ORIGIN_MARKER.search(fallback_text):
+            destination_country = guess_country(fallback_text)
+    if origin_country is None:
+        origin_country = guess_country(origin)
     return {
         "title": title,
         "price": price,
@@ -173,12 +192,13 @@ def make_deal(
         "destination_city": destination_city,
         "country": destination_country,
         "origin": origin,
-        "origin_country": guess_country(origin),
+        "origin_country": origin_country,
         "category": detect_category(title, category),
         "source": source,
         "url": url,
         "published_at": published_at,
         "details": details,
+        "travel_dates": travel_dates,
         "checked_at": datetime.now(timezone.utc).isoformat(),
     }
 
