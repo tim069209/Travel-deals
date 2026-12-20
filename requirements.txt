@@ -1,0 +1,5 @@
+streamlit
+feedparser
+httpx
+beautifulsoup4
+apscheduler
