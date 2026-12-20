@@ -40,6 +40,7 @@ def render(deal: dict):
 
     destination_label = deal.get("destination_city") or deal.get("destination") or deal.get("country") or "не указано"
     destination_country = deal.get("country") or ""
+    country_suffix = f", {destination_country}" if destination_country and destination_country != destination_label else ""
     price_str = f"{deal['price']:.0f} {deal['currency']}" if deal.get("price") else "не указана"
     included = flight_included(deal)
     included_str = {True: "да, включён в цену", False: "нет, не включён", None: "источник не указал"}[included]
@@ -51,7 +52,7 @@ def render(deal: dict):
             <span class="deal-badge">{html.escape(deal.get('category') or '')}</span>
             <div class="deal-title">{html.escape(deal['title'])}</div>
             <div class="deal-price">{html.escape(price_str)}</div>
-            <div class="deal-meta">Направление: {html.escape(destination_label)}{html.escape(', ' + destination_country if destination_country else '')}</div>
+            <div class="deal-meta">Направление: {html.escape(destination_label + country_suffix)}</div>
             <div class="deal-meta">Даты поездки: {html.escape(deal.get('travel_dates') or 'не указаны источником')}</div>
             <div class="deal-meta">Перелёт для первого участника: {included_str}</div>
         </div>

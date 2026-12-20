@@ -6,3 +6,4 @@ database/deals.db
 .env
 *.log
 .DS_Store
+.vercel
